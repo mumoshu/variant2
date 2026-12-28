@@ -25,6 +25,17 @@ func goToCty(goV interface{}) (cty.Value, error) {
 			return cty.MapValEmpty(cty.DynamicPseudoType), nil
 		}
 
+		// Run arguments can mix types. A cty map needs one element
+		// type, while an object keeps each argument's original type.
+		elementType := cty.DynamicPseudoType
+		for _, value := range m {
+			if elementType == cty.DynamicPseudoType {
+				elementType = value.Type()
+			} else if !elementType.Equals(value.Type()) {
+				return cty.ObjectVal(m), nil
+			}
+		}
+
 		return cty.MapVal(m), nil
 	case map[string]string:
 		return strToStrMapToCty(typed)
